@@ -1,73 +1,56 @@
 const CHAR_MAP = "CM7WD6N4RHF9ZL3XKQGVPBTJY";
 const BASE = CHAR_MAP.length;
-const EPOCH = new Date("2016-02-01");
-const REG_DELIVERY = 61;
-
 function encode(num) {
-	let encoded = "";
-
-	while (num >= BASE) {
-		encoded = CHAR_MAP[num % BASE] + encoded;
-		num = Math.floor(num / BASE);
-	}
-
-	return CHAR_MAP[num] + encoded;
+    if (!Number.isSafeInteger(num) || num < 0) throw new Error("Expected a non-negative whole number.");
+    let result = "";
+    do { result = CHAR_MAP[num % BASE] + result; num = Math.floor(num / BASE); } while (num);
+    return result;
 }
-
-function decode(encoded) {
-	let num = 0;
-
-	for (let i = 0; i < encoded.length; i++) {
-		const char = encoded[i];
-		const exp = encoded.length - i - 1;
-		num += Math.pow(BASE, exp) * CHAR_MAP.indexOf(char);
-	}
-
-	return num;
+function encodeField(value, width, label) {
+    if (!Number.isSafeInteger(value) || value < 0 || value >= BASE ** width) {
+        throw new Error(label + " must be a whole number between 0 and " + (BASE ** width - 1) + ".");
+    }
+    return encode(value).padStart(width, "C");
 }
-
-function getMinutesSinceEpoch(purchased) {
-	const date = new Date(purchased);
-	return (date - EPOCH) / 1000 / 60 - date.getTimezoneOffset();
-}
-
 function getCheckDigit(code) {
-	const chars = code.split("").reverse();
-	let checkDigit = 0;
-
-	for (let i = 0; i < chars.length; i++) {
-		let value = decode(chars[i]);
-
-		if ((i % 2) === 0) {
-			value *= 2;
-			const encoded = encode(value);
-
-			if (encoded.length === 2) {
-				value = [...encoded].map(decode).reduce((total, num) => total + num, 0);
-			}
-		}
-
-		checkDigit += value;
-	}
-
-	checkDigit %= BASE;
-
-	if (checkDigit > 0) {
-		checkDigit = BASE - checkDigit;
-	}
-
-	return checkDigit;
+    let sum = 0;
+    [...code].reverse().forEach((char, index) => {
+        let value = CHAR_MAP.indexOf(char);
+        if (value < 0) throw new Error("Invalid code character.");
+        if (index % 2 === 0) { value *= 2; value = Math.floor(value / BASE) + value % BASE; }
+        sum += value;
+    });
+    return (BASE - sum % BASE) % BASE;
 }
-
-function generateCode(storeId, orderId, purchased, reg=20) {
-    const zero = encode(0);
-	const encStoreId = encode(storeId).padStart(3, zero);
-	const encOrderId = encode((orderId % 100) + (reg === REG_DELIVERY ? 0 : reg * 100)).padStart(3, zero);
-	const encMinutes = encode(getMinutesSinceEpoch(purchased)).padStart(5, zero);
-
-	let code = encStoreId + encOrderId + encMinutes;
-
-	code += encode(getCheckDigit(code));
-
-	return code.match(/.{4}/g).join("-");
+function receiptDateTime(purchased) {
+    // Keep the receipt's local time; do not convert it to UTC.
+    const match = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})$/.exec(purchased);
+    if (!match) throw new Error("Enter a receipt date and time to the nearest minute.");
+    const [, year, month, day, hour, minute] = match.map(Number);
+    const days = new Date(Date.UTC(year, month, 0)).getUTCDate();
+    if (year < 2000 || year > 2099 || month < 1 || month > 12 || day < 1 || day > days || hour > 23 || minute > 59) {
+        throw new Error("Enter a valid receipt date between 2000 and 2099.");
+    }
+    return Number(match[1].slice(2) + match.slice(2).join(""));
 }
+function totalInPence(total) {
+    const match = /^(\d+)(?:\.(\d{1,2}))?$/.exec(String(total).trim());
+    if (!match) throw new Error("Enter the total in pounds, with at most two decimal places.");
+    return Number(match[1]) * 100 + Number((match[2] || "").padEnd(2, "0"));
+}
+function generateCode(storeId, orderId, purchased, reg = 20, total, dining = 1, source) {
+    if (!Number.isSafeInteger(orderId) || orderId < 0) throw new Error("Enter a valid order number.");
+    if (source === undefined || source === "") {
+        source = {1: 0, 20: 1, 21: 8, 23: 8}[reg];
+        if (source === undefined) throw new Error("Choose the order source for this register.");
+    }
+    const fields = [
+        [storeId, 5, "Store"], [receiptDateTime(purchased), 7, "Purchase time"],
+        [dining, 1, "Dining type"], [reg, 2, "Register"], [source, 1, "Order source"],
+        [totalInPence(total), 5, "Total in pence"], [orderId % 100, 3, "Order number"],
+    ];
+    let code = fields.map(([value, width, label]) => encodeField(value, width, label)).join("");
+    code += CHAR_MAP[getCheckDigit(code)];
+    return code.match(/.{5}/g).join("-");
+}
+if (typeof module !== "undefined" && module.exports) module.exports = {generateCode, getCheckDigit};

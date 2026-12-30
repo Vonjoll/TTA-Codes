@@ -1,108 +1,63 @@
+<!DOCTYPE html>
 <html lang="en">
-    <head>
-        <meta charset="UTF-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <link rel="stylesheet" href="css/pico.min.css" />
-        <link rel="stylesheet" href="css/choices.min.css" />
-        <link rel="stylesheet" href="css/styles.css" />
-        <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2280%22>&#x1f35f;</text></svg>">
-    </head>
-    <body>
-        <main class="container">
-
-            <form>
-                <fieldset>
-                    <label>Store</label>
-                    <select name="store_id">
-                        <option value="">Select a store</option>
-                    </select>
-                </fieldset>
-
-                <fieldset>
-                    <label>
-                        Order ID
-                        <input type="number" pattern="[0-9]*" min="0" name="order_id" required />
-                    </label>
-                </fieldset>
-
-                <fieldset>
-                    <label>
-                        Purchased
-                        <input type="datetime-local" min="2016-02-01T00:00" name="purchased" required />
-                    </label>
-                </fieldset>
-
-                <fieldset>
-                    <label>
-                        Reg
-                        <input type="number" pattern="[0-9]*" min="0" name="reg" />
-                        <small>Leave blank to use the default value of 20.</small>
-                    </label>
-                </fieldset>
-
-                <fieldset>
-                    <input type="submit" value="Generate" />
-                </fieldset>
-            </form>
-
-            <hr />
-
-            <section class="code">
-                <h4>Entry code</h4>
-                <code id="code">&nbsp;</code>
-            </section>
-
-            <hr />
-
-        </main>
-
-        <script src="js/get_code.js"></script>
-        <script src="js/choices.min.js"></script>
-        <script>
-            (async () => {
-                new Choices("[name='store_id']", {
-                    choices: await getStores(),
-                    itemSelectText: "",
-                    maxItemCount: 1,
-                    searchResultLimit: 10,
-                });
-
-                document.querySelector("form").addEventListener("submit", (e) => {
-                    e.preventDefault();
-
-                    const codeContainer = document.querySelector("#code");
-                    const form = new FormData(e.target);
-                    const storeId = parseInt(form.get("store_id"), 10);
-                    const orderId = parseInt(form.get("order_id"), 10);
-                    const purchased = form.get("purchased");
-                    const reg = form.get("reg") ? parseInt(form.get("reg"), 10) : 20;
-                    const isValid = [storeId, orderId, reg].every(val => !isNaN(val));
-
-                    if (isValid && purchased) {
-                        const code = generateCode(storeId, orderId, purchased, reg);
-                        codeContainer.innerText = code;
-                    } else {
-                        alert("Invalid details");
-                    }
-                });
-            })();
-
-            function getStores() {
-                return new Promise(resolve => {
-                    fetch("https://raw.githubusercontent.com/sapphire-bt/mcdonalds-uk-survey-codes/main/assets/stores.tsv")
-                        .then(response => response.text())
-                        .then(data => {
-                            resolve(data.split("\n").map(row => {
-                                const [id, name] = row.split("\t");
-                                return {
-                                    value: id,
-                                    label: `${name} (${id})`,
-                                };
-                            }));
-                        })
-                        .catch(() => alert("Error loading stores"));
-                });
-            }
-        </script>
-    </body>
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>UK Receipt Code Generator</title>
+    <link rel="stylesheet" href="css/pico.min.css" />
+    <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+<main class="container">
+    <h1>UK receipt code generator</h1>
+    <p>Generate a 25-character code from your receipt details.</p>
+    <form>
+        <label>Store number
+            <input type="number" name="store_id" list="stores" min="0" max="9765624" step="1" placeholder="00207" required />
+            <datalist id="stores"></datalist>
+            <small>207 and 00207 refer to the same store.</small>
+        </label>
+        <label>Order number
+            <input type="number" name="order_id" min="0" step="1" required />
+            <small>Use the receipt order number. The last two digits are encoded.</small>
+        </label>
+        <label>Purchased
+            <input type="datetime-local" name="purchased" min="2000-01-01T00:00" max="2099-12-31T23:59" step="60" required />
+            <small>Enter the receipt's local date and time. The encoded purchase time can be a few minutes earlier than the printed header.</small>
+        </label>
+        <label>Register (REG)
+            <input type="number" name="reg" min="0" max="624" step="1" value="2" required />
+        </label>
+        <label>Receipt total (&pound;)
+            <input type="number" name="total" min="0" max="97656.24" step="0.01" placeholder="6.99" required />
+        </label>
+        <label>Dining type
+            <select name="dining">
+                <option value="1">Takeaway</option>
+                <option value="0">Eat in</option>
+            </select>
+        </label>
+        <label>Order source
+            <select name="source">
+                <option value="">Automatic from register</option>
+                <option value="0">Counter</option>
+                <option value="1">Drive-through</option>
+                <option value="8">Kiosk</option>
+            </select>
+            <small>Automatic: REG 1 = counter, 20 = drive-through, 21 or 23 = kiosk. Choose explicitly for other registers, including REG 2.</small>
+        </label>
+        <button type="submit">Generate</button>
+        <p id="error" role="alert" hidden></p>
+    </form>
+    <hr />
+    <section class="code" aria-live="polite">
+        <h2>Entry code</h2>
+        <code id="code">&mdash;</code>
+    </section>
+    <hr />
+    <p><small>Unofficial generator based on <a href="https://github.com/sapphire-bt/mcdonalds-uk-survey-codes">receipt-code research</a>. Dining and source meanings are inferred from observed receipts. Matching the format does not guarantee survey acceptance.</small></p>
+</main>
+<script src="js/get_code.js"></script>
+<script src="js/app.js"></script>
+</body>
 </html>

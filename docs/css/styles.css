@@ -1,6 +1,8 @@
 code {
+    display: block;
     width: 100%;
-    font-size: 1.5rem;
+    font-size: clamp(0.85rem, 3.5vw, 1.5rem);
+    overflow-wrap: anywhere;
     text-align: center;
     padding: var(--pico-form-element-spacing-vertical) var(--pico-form-element-spacing-horizontal);
 }
@@ -11,9 +13,7 @@ label {
 .container {
     max-width: 700px;
 }
-[name="store_id"] {
-    visibility: hidden;
-}
+#error { color: var(--pico-del-color, #b42318); }
 .choices,
 .choices__inner,
 .choices__input,
