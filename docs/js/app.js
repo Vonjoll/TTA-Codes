@@ -73,7 +73,11 @@ document.querySelector("#generate-random").addEventListener("click", () => {
     form.elements.purchased.value =
         `${purchased.getFullYear()}-${pad(purchased.getMonth() + 1)}-${pad(purchased.getDate())}` +
         `T${pad(purchased.getHours())}:${pad(purchased.getMinutes())}`;
-    tillInput.value = randomInteger(1, 624);
+    const allowedTills = [1, 2, 3, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28];
+    const randomTills = form.elements.no_drive_through.checked
+        ? allowedTills.filter(till => till < 19 || till > 21)
+        : allowedTills;
+    tillInput.value = randomTills[randomInteger(0, randomTills.length - 1)];
     form.elements.total.value = (randomInteger(100, 5000) / 100).toFixed(2);
     form.elements.dining.value = String(randomInteger(0, 1));
     selectTillSource();
