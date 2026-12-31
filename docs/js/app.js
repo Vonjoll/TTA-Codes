@@ -50,3 +50,27 @@ form.addEventListener("submit", (event) => {
         errorContainer.hidden = false;
     }
 });
+
+// Generate sample details while preserving the user's selected store.
+document.querySelector("#generate-random").addEventListener("click", () => {
+    const storeInput = form.elements.store_id;
+    if (!storeInput.reportValidity()) return;
+
+    const randomInteger = (min, max) =>
+        min + Math.floor(Math.random() * (max - min + 1));
+    const purchased = new Date();
+    purchased.setMinutes(purchased.getMinutes() - randomInteger(0, 7 * 24 * 60));
+    purchased.setSeconds(0, 0);
+    const pad = value => String(value).padStart(2, "0");
+
+    form.elements.order_id.value = randomInteger(0, 99);
+    form.elements.purchased.value =
+        `${purchased.getFullYear()}-${pad(purchased.getMonth() + 1)}-${pad(purchased.getDate())}` +
+        `T${pad(purchased.getHours())}:${pad(purchased.getMinutes())}`;
+    tillInput.value = randomInteger(1, 624);
+    form.elements.total.value = (randomInteger(100, 5000) / 100).toFixed(2);
+    form.elements.dining.value = String(randomInteger(0, 1));
+    selectTillSource();
+    form.dispatchEvent(new Event("input", { bubbles: true }));
+    form.requestSubmit();
+});
