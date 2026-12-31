@@ -54,7 +54,13 @@ form.addEventListener("submit", (event) => {
 // Generate sample details while preserving the user's selected store.
 document.querySelector("#generate-random").addEventListener("click", () => {
     const storeInput = form.elements.store_id;
-    if (!storeInput.reportValidity()) return;
+    if (!storeInput.checkValidity()) {
+        errorContainer.textContent = "Enter a valid store number first, then click Generate random.";
+        errorContainer.hidden = false;
+        storeInput.focus();
+        storeInput.reportValidity();
+        return;
+    }
 
     const randomInteger = (min, max) =>
         min + Math.floor(Math.random() * (max - min + 1));
