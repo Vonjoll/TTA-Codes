@@ -1,6 +1,15 @@
 const form = document.querySelector("form");
 const codeContainer = document.querySelector("#code");
 const errorContainer = document.querySelector("#error");
+const tillInput = form.elements.reg;
+function selectTillSource() {
+    const till = Number(tillInput.value);
+    if (Number.isInteger(till) && till >= 1 && till <= 624) {
+        form.elements.source.value = String(sourceFromTill(till));
+    }
+}
+tillInput.addEventListener("input", selectTillSource);
+selectTillSource();
 
 // Suggestions are optional; manual store-number entry also works offline.
 fetch("stores.json")

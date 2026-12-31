@@ -38,19 +38,22 @@ function totalInPence(total) {
     if (!match) throw new Error("Enter the total in pounds, with at most two decimal places.");
     return Number(match[1]) * 100 + Number((match[2] || "").padEnd(2, "0"));
 }
+function sourceFromTill(till) {
+    if (!Number.isInteger(till) || till < 1 || till > 624) throw new Error("Enter a till number between 1 and 624.");
+    return till <= 18 ? 0 : till <= 21 ? 1 : 8;
+}
 function generateCode(storeId, orderId, purchased, reg = 20, total, dining = 1, source) {
     if (!Number.isSafeInteger(orderId) || orderId < 0) throw new Error("Enter a valid order number.");
     if (source === undefined || source === "") {
-        source = {1: 0, 20: 1, 21: 8, 23: 8}[reg];
-        if (source === undefined) throw new Error("Choose the order source for this register.");
+        source = sourceFromTill(reg);
     }
     const fields = [
         [storeId, 5, "Store"], [receiptDateTime(purchased), 7, "Purchase time"],
-        [dining, 1, "Dining type"], [reg, 2, "Register"], [source, 1, "Order source"],
+        [dining, 1, "Dining type"], [reg, 2, "Till"], [source, 1, "Order source"],
         [totalInPence(total), 5, "Total in pence"], [orderId % 100, 3, "Order number"],
     ];
     let code = fields.map(([value, width, label]) => encodeField(value, width, label)).join("");
     code += CHAR_MAP[getCheckDigit(code)];
     return code.match(/.{5}/g).join("-");
 }
-if (typeof module !== "undefined" && module.exports) module.exports = {generateCode, getCheckDigit};
+if (typeof module !== "undefined" && module.exports) module.exports = {generateCode, getCheckDigit, sourceFromTill};

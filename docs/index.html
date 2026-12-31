@@ -13,20 +13,19 @@
     <p>Generate a 25-character code from your receipt details.</p>
     <form>
         <label>Store number
-            <input type="number" name="store_id" list="stores" min="0" max="9765624" step="1" placeholder="00207" required />
+            <input type="number" name="store_id" list="stores" min="0" max="9765624" step="1" required />
             <datalist id="stores"></datalist>
-            <small>207 and 00207 refer to the same store.</small>
         </label>
         <label>Order number
-            <input type="number" name="order_id" min="0" step="1" required />
+            <input type="number" name="order_id" min="0" max="99" step="1" required />
             <small>Use the receipt order number. The last two digits are encoded.</small>
         </label>
         <label>Purchased
             <input type="datetime-local" name="purchased" min="2000-01-01T00:00" max="2099-12-31T23:59" step="60" required />
             <small>Enter the receipt's local date and time. The encoded purchase time can be a few minutes earlier than the printed header.</small>
         </label>
-        <label>Register (REG)
-            <input type="number" name="reg" min="0" max="624" step="1" value="2" required />
+        <label>Till
+            <input type="number" name="reg" min="1" max="624" step="1" value="2" required />
         </label>
         <label>Receipt total (&pound;)
             <input type="number" name="total" min="0" max="97656.24" step="0.01" placeholder="6.99" required />
@@ -39,12 +38,11 @@
         </label>
         <label>Order source
             <select name="source">
-                <option value="">Automatic from register</option>
                 <option value="0">Counter</option>
                 <option value="1">Drive-through</option>
                 <option value="8">Kiosk</option>
             </select>
-            <small>Automatic: REG 1 = counter, 20 = drive-through, 21 or 23 = kiosk. Choose explicitly for other registers, including REG 2.</small>
+            <small>Selected from the till: 1–18 Counter, 19–21 Drive-through, 22+ Kiosk.</small>
         </label>
         <button type="submit">Generate</button>
         <p id="error" role="alert" hidden></p>
@@ -54,8 +52,6 @@
         <h2>Entry code</h2>
         <code id="code">&mdash;</code>
     </section>
-    <hr />
-    <p><small>Unofficial generator based on <a href="https://github.com/sapphire-bt/mcdonalds-uk-survey-codes">receipt-code research</a>. Dining and source meanings are inferred from observed receipts. Matching the format does not guarantee survey acceptance.</small></p>
 </main>
 <script src="js/get_code.js"></script>
 <script src="js/app.js"></script>
