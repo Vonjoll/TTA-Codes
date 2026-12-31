@@ -65,7 +65,7 @@ document.querySelector("#generate-random").addEventListener("click", () => {
     const randomInteger = (min, max) =>
         min + Math.floor(Math.random() * (max - min + 1));
     const purchased = new Date();
-    purchased.setMinutes(purchased.getMinutes() - randomInteger(0, 7 * 24 * 60));
+    purchased.setMinutes(purchased.getMinutes() - randomInteger(0, 5 * 24 * 60 - 1));
     purchased.setSeconds(0, 0);
     const pad = value => String(value).padStart(2, "0");
 
